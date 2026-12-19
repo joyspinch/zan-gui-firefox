@@ -19,17 +19,34 @@ public class PageSnapshot {
     }
 
     public string ToPromptText() {
-        string res = "=== 页面语义状态快照 ===\n";
-        res = res + "页面标题: " + this.Title + "\n";
-        res = res + "当前网址: " + this.Url + "\n";
-        res = res + "可交互元素列表 (共 " + this.Elements.Count.ToString() + " 项):\n";
-        for (int i = 0; i < this.Elements.Count; i = i + 1) {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("=== 页面语义状态快照 ===\n");
+        sb.Append("页面标题: ");
+        sb.Append(this.Title != null ? this.Title : "");
+        sb.Append("\n当前网址: ");
+        sb.Append(this.Url != null ? this.Url : "");
+        int count = this.Elements != null ? this.Elements.Count : 0;
+        sb.Append("\n可交互元素列表 (共 ");
+        sb.Append(count.ToString());
+        sb.Append(" 项):\n");
+        for (int i = 0; i < count; i = i + 1) {
             PageElement el = this.Elements[i];
-            string typeInfo = (el.Type != "") ? (" type=\"" + el.Type + "\"") : "";
-            res = res + "  [" + el.Ref + "] <" + el.Tag + typeInfo + "> \"" + el.Text + "\"\n";
+            if (el == null) { continue; }
+            sb.Append("  [");
+            sb.Append(el.Ref != null ? el.Ref : "");
+            sb.Append("] <");
+            sb.Append(el.Tag != null ? el.Tag : "");
+            if (el.Type != null && el.Type != "") {
+                sb.Append(" type=\"");
+                sb.Append(el.Type);
+                sb.Append("\"");
+            }
+            sb.Append("> \"");
+            sb.Append(el.Text != null ? el.Text : "");
+            sb.Append("\"\n");
         }
-        res = res + "========================";
-        return res;
+        sb.Append("========================");
+        return sb.ToString();
     }
 
     public static PageSnapshot FromJson(string json) {
