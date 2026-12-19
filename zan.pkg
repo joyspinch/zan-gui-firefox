@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Embedded Firefox (Gecko) browser component for Zan.Gui"
 author = "Zan Team"
 license = "MIT"
-capabilities = ["Clipboard", "File", "Native", "Process", "Registry"]
+capabilities = ["Clipboard", "File", "Native"]
 
 [dependencies]
 Zan.Diagnostics = { version = "^1.0.0", source = "github:joyspinch/zan-diagnostics#main" }
