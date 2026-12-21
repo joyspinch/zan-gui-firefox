@@ -3,7 +3,7 @@ namespace_root = "Zan.Gui.Firefox"
 version = "1.0.0"
 description = "Embedded Firefox (Gecko) browser component for Zan.Gui"
 author = "Zan Team"
-license = "MIT"
+license = "LicenseRef-Zan-MIT-Custom"
 capabilities = ["Clipboard", "File", "Native"]
 
 [dependencies]
