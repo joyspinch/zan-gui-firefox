@@ -3,7 +3,7 @@ using Zan.Gui.Browser;
 
 namespace Zan.Gui.Firefox;
 
-public class FirefoxNativeEntry : BrowserNativeEntry {
+internal class FirefoxNativeEntry : BrowserNativeEntry {
     public weak FirefoxBrowser firefox;
     nint geckoHandle;
     int nativeViewId;

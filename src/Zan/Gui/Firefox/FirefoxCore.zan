@@ -8,7 +8,7 @@ namespace Zan.Gui.Firefox;
 /// <summary>
 /// 火狐内核 C-ABI 动态链接直连驱动
 /// </summary>
-public class FirefoxCore {
+internal class FirefoxCore {
     #if WINDOWS
     [DllImport("kernel32", EntryPoint = "SetDllDirectoryA")]
     public static extern bool SetDllDirectoryA(string path);
