@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using Zan.Diagnostics;
 
 namespace Zan.Gui.Firefox;
 
@@ -67,6 +66,20 @@ internal class FirefoxCore {
         #endif
     }
 
+    private static string ResolveAppDir() {
+        string app = Environment.GetEnvironmentVariable("ZAN_APP_DIR");
+        if (app != null && app.Length > 0) { return app; }
+        string exe = Environment.ProcessPath;
+        if (exe == null || exe.Length == 0) { return ""; }
+        string dir = Path.GetDirectoryName(exe);
+        if (dir == null || dir.Length == 0) { return ""; }
+        string parent = Path.GetDirectoryName(dir);
+        if (Path.GetFileName(dir) == "MacOS" && Path.GetFileName(parent) == "Contents") {
+            return parent + "/Resources";
+        }
+        return dir;
+    }
+
     public static bool EnsureLoaded() {
         if (loaded) return (XulMod != 0 || EmbedMod != 0);
         loaded = true;
@@ -74,7 +87,7 @@ internal class FirefoxCore {
         List<string> searchPaths = new List<string>();
         AddSearchPath(searchPaths, Environment.GetEnvironmentVariable("ZAN_FIREFOX_DIR"));
         AddSearchPath(searchPaths, Environment.GetEnvironmentVariable("GECKO_DIR"));
-        string appDir = ProcessHost.AppDir();
+        string appDir = FirefoxCore.ResolveAppDir();
         if (appDir != null && appDir != "") {
             AddSearchPath(searchPaths, appDir);
             AddSearchPath(searchPaths, Path.Combine(appDir, "bin"));

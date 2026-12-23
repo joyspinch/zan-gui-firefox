@@ -7,7 +7,6 @@ license = "LicenseRef-Zan-MIT-Custom"
 capabilities = ["Clipboard", "File", "Native"]
 
 [dependencies]
-Zan.Diagnostics = { version = "^1.0.0", source = "github:joyspinch/zan-diagnostics#main" }
 Zan.Gui = { version = "^1.0.0", source = "github:joyspinch/zan-gui#main" }
 Zan.Gui.Browser = { version = "^1.0.0", source = "github:joyspinch/zan-gui-browser#main" }
 Zan.Json = { version = "^1.0.0", source = "github:joyspinch/zan-json#main" }
