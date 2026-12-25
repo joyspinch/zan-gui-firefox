@@ -122,7 +122,7 @@ internal class FirefoxCore {
                 if (File.Exists(embedPath)) {
                     EmbedMod = LoadFromDir(p, embedPath);
                     if (EmbedMod != 0) {
-                        Console.WriteLine("[FirefoxCore] Loaded gecko_embed from: " + embedPath);
+                        Console.ErrorWriteLine("[FirefoxCore] Loaded gecko_embed from: " + embedPath);
                         PfnCreateViewEx = Interop.Symbol(EmbedMod, "gecko_create_view_ex");
                         PfnDefaultViewConfig = Interop.Symbol(EmbedMod, "gecko_default_view_config");
                         break;
@@ -140,7 +140,7 @@ internal class FirefoxCore {
                 if (File.Exists(xulPath)) {
                     XulMod = LoadFromDir(p, xulPath);
                     if (XulMod != 0) {
-                        Console.WriteLine("[FirefoxCore] Loaded xul from: " + xulPath);
+                        Console.ErrorWriteLine("[FirefoxCore] Loaded xul from: " + xulPath);
                         ResolveSymbols();
                         return true;
                     }
@@ -164,7 +164,7 @@ internal class FirefoxCore {
         PfnSetHostWindow = Interop.Symbol(XulMod, "Gecko_SetHostWindow");
         PfnCreateWithContext = Interop.Symbol(XulMod, "Gecko_CreateWebViewWithContext");
         PfnSetBounds = Interop.Symbol(XulMod, "Gecko_SetBounds");
-        Console.WriteLine("[FirefoxCore] Symbols resolved.");
+        Console.ErrorWriteLine("[FirefoxCore] Symbols resolved.");
         PfnSetVisible = Interop.Symbol(XulMod, "Gecko_SetVisible");
         PfnNavigate = Interop.Symbol(XulMod, "Gecko_Navigate");
         PfnGoBack = Interop.Symbol(XulMod, "Gecko_GoBack");
