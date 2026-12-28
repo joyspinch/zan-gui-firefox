@@ -1,12 +1,12 @@
 name = "Zan.Gui.Firefox"
 namespace_root = "Zan.Gui.Firefox"
-version = "1.0.0"
-description = "Embedded Firefox (Gecko) browser component for Zan.Gui"
+version = "2.0.0"
+description = "Embedded Firefox (Gecko) browser component for Zan.Gui v2"
 author = "Zan Team"
 license = "LicenseRef-Zan-MIT-Custom"
 capabilities = ["Clipboard", "File", "Native"]
 
 [dependencies]
-Zan.Gui = { version = "^1.0.0", source = "github:joyspinch/zan-gui#main" }
-Zan.Gui.Browser = { version = "^1.0.0", source = "github:joyspinch/zan-gui-browser#main" }
+Zan.Gui = { version = "^2.0.0", source = "github:joyspinch/zan-gui#main" }
+Zan.Gui.Browser = { version = "^2.0.0", source = "github:joyspinch/zan-gui-browser#main" }
 Zan.Json = { version = "^1.0.0", source = "github:joyspinch/zan-json#main" }

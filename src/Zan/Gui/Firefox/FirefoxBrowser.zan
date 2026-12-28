@@ -1,110 +1,63 @@
 using System;
 using Zan.Gui;
 using Zan.Gui.Browser;
-using Zan.Gui.Widget;
 
 namespace Zan.Gui.Firefox;
 
 /// <summary>
-/// 火狐 Gecko 进程内嵌入式浏览器对象
-/// 承载 C-ABI 视口句柄、生命周期、智能体代理与渲染裁剪
+/// 火狐 Gecko 进程内嵌入式浏览器对象（Zan.Gui v2 NativeEmbed + IBrowserView 实现）
+/// 承载 C-ABI 视口句柄、生命周期、指纹配置与智能体代理
 /// </summary>
-public class FirefoxBrowser : IBrowserView {
-    public BrowserNativeEntry nativeEntry;
-    string nativeTarget = "";
-    string nativeHtml = "";
-    string nativeBase = "";
-    int nativeRevision;
-    bool nativeDestroyed;
+public class FirefoxBrowser : NativeEmbed, IBrowserView {
+    public nint handle;
+    public int contextId;
+    public FingerprintProfile fingerprint;
+    public GeckoViewConfig viewConfig;
+    public string initialUrl = "";
+    public int viewId = 0;
 
-    public BrowserNativeEntry AttachNative(App app, Control box) {
-        if (nativeDestroyed) { return null; }
-        BrowserNativeEntry reused = BrowserNativeEntry.ReuseFor(app, box, nativeEntry);
-        if (reused != null) { return reused; }
-        BrowserNativeEntry entry = BrowserNativeEntry.AttachEntry(
-            app, box, nativeEntry, new FirefoxNativeEntry(this));
-        if (entry != null) { nativeEntry = entry; }
-        return entry;
+    public BrowserEvent NavStart = new BrowserEvent();
+    public BrowserEvent NavComplete = new BrowserEvent();
+    public BrowserEvent TitleChanged = new BrowserEvent();
+    public BrowserEvent LoadingChanged = new BrowserEvent();
+
+    private string nativeTarget = "";
+    private int nativeRevision = 0;
+    private bool nativeDestroyed = false;
+    private FirefoxAgentTab? agent = null;
+    private bool created = false;
+    private string pendingUrl = "";
+    private string lastTitle = "";
+    private string lastUrl = "";
+    private int lastX = -1;
+    private int lastY = -1;
+    private int lastW = -1;
+    private int lastH = -1;
+    private bool lastVisible = false;
+
+    public FirefoxBrowser(int userContextId, FingerprintProfile? profile, GeckoViewConfig config) {
+        this.PlaceholderText = "Firefox (Gecko) Browser";
+        this.handle = 0;
+        this.contextId = userContextId;
+        this.fingerprint = (profile != null) ? profile : FingerprintProfile.CleanDefault();
+        this.viewConfig = config;
     }
-    public UiEvent NavStartEvent() { return this.NavStart; }
-    public UiEvent NavCompleteEvent() { return this.NavComplete; }
-    public UiEvent TitleChangedEvent() { return this.TitleChanged; }
-    public UiEvent LoadingChangedEvent() { return this.LoadingChanged; }
-    public void PaintView(App app, int x, int y, int w, int h) { this.Paint(app, x, y, w, h); }
+
+    public FirefoxBrowser(int userContextId, FingerprintProfile? profile)
+        : this(userContextId, profile, GeckoViewConfig.CreateDefault()) { }
+
+    public FirefoxBrowser() : this(0, null, GeckoViewConfig.CreateDefault()) { }
+
+    public BrowserEvent NavStartEvent() { return this.NavStart; }
+    public BrowserEvent NavCompleteEvent() { return this.NavComplete; }
+    public BrowserEvent TitleChangedEvent() { return this.TitleChanged; }
+    public BrowserEvent LoadingChangedEvent() { return this.LoadingChanged; }
     public void Stop() { }
     public bool IsLoading() { return false; }
     public int LastStatus() { return 0; }
     public void Dispose() { this.Destroy(); }
 
-    public void ReleaseNative() {
-        nativeRevision = nativeRevision + 1;
-        if (this.agent != null) {
-            this.agent.Invalidate();
-            this.agent = null;
-        }
-        if (handle != 0) {
-            this.Hide();
-            if (FirefoxCore.PfnDestroy != 0) { GeckoActionFn destroy = (GeckoActionFn)FirefoxCore.PfnDestroy; destroy(handle); }
-        }
-        handle = 0; viewId = 0; created = false;
-        this.lastX = -1; this.lastY = -1; this.lastW = -1; this.lastH = -1;
-        this.lastVisible = false; this.boundSyncFrames = 0;
-        if (nativeTarget != null && nativeTarget != "") { this.pendingUrl = nativeTarget; }
-        if (nativeEntry != null) { nativeEntry.ForgetHandle(); }
-    }
-
-    public nint handle;
-    public int contextId;
-    public FingerprintProfile fingerprint;
-    public GeckoViewConfig viewConfig;
-    public string initialUrl;
-
-    public UiEvent NavStart;
-    public UiEvent NavComplete;
-    public UiEvent TitleChanged;
-    public UiEvent LoadingChanged;
-
-    FirefoxAgentTab agent;
-    bool created;
-    public int viewId;
-    string pendingUrl;
-    string lastTitle;
-    string lastUrl;
-    int lastX;
-    int lastY;
-    int lastW;
-    int lastH;
-    bool lastVisible;
-    int boundSyncFrames;
-
-    public FirefoxBrowser(int userContextId, FingerprintProfile profile, GeckoViewConfig config) {
-        this.handle = 0;
-        this.contextId = userContextId;
-        this.fingerprint = (profile != null) ? profile : FingerprintProfile.CleanDefault();
-        this.viewConfig = config;
-        this.initialUrl = "";
-        this.pendingUrl = "";
-        this.lastTitle = "";
-        this.lastUrl = "";
-        this.created = false;
-        this.lastX = -1;
-        this.lastY = -1;
-        this.lastW = -1;
-        this.lastH = -1;
-        this.lastVisible = false;
-        this.boundSyncFrames = 0;
-
-        this.NavStart = new UiEvent();
-        this.NavComplete = new UiEvent();
-        this.TitleChanged = new UiEvent();
-        this.LoadingChanged = new UiEvent();
-    }
-
-    public FirefoxBrowser(int userContextId, FingerprintProfile profile) : this(userContextId, profile, GeckoViewConfig.CreateDefault()) { }
-
-    public FirefoxBrowser() : this(0, null, GeckoViewConfig.CreateDefault()) { }
-
-    public FirefoxAgentTab GetAgent() {
+    public FirefoxAgentTab? GetAgent() {
         if (this.agent == null && this.handle != 0) {
             this.agent = new FirefoxAgentTab(this.handle, this.contextId);
         }
@@ -112,11 +65,10 @@ public class FirefoxBrowser : IBrowserView {
     }
 
     public void Navigate(string target) {
-        if (nativeDestroyed) { return; }
+        if (this.nativeDestroyed) { return; }
         string url = BrowserUrl.Normalize(target);
         if (url == "") { return; }
-        nativeTarget = url;
-        nativeHtml = "";
+        this.nativeTarget = url;
         this.pendingUrl = url;
         if (this.handle != 0 && FirefoxCore.PfnNavigate != 0) {
             GeckoNavigateFn fn = (GeckoNavigateFn)FirefoxCore.PfnNavigate;
@@ -145,8 +97,19 @@ public class FirefoxBrowser : IBrowserView {
         }
     }
 
+    public void Show() {
+        this.Visible = true;
+        if (this.handle != 0 && !this.lastVisible) {
+            this.lastVisible = true;
+            if (FirefoxCore.PfnSetVisible != 0) {
+                GeckoVisibleFn fn = (GeckoVisibleFn)FirefoxCore.PfnSetVisible;
+                fn(this.handle, true);
+            }
+        }
+    }
+
     public void Hide() {
-        if (nativeEntry != null) { nativeEntry.RequestHide(); }
+        this.Visible = false;
         if (this.viewId > 0) {
             FirefoxCore.ApplyClip(this.viewId, "");
         }
@@ -159,12 +122,32 @@ public class FirefoxBrowser : IBrowserView {
         }
     }
 
+    public void ReleaseNative() {
+        this.nativeRevision = this.nativeRevision + 1;
+        FirefoxAgentTab? ag = this.agent;
+        if (ag != null) {
+            ag.Invalidate();
+            this.agent = null;
+        }
+        if (this.handle != 0) {
+            this.Hide();
+            if (FirefoxCore.PfnDestroy != 0) {
+                GeckoActionFn destroy = (GeckoActionFn)FirefoxCore.PfnDestroy;
+                destroy(this.handle);
+            }
+        }
+        this.handle = 0;
+        this.Handle = (nint)0;
+        this.viewId = 0;
+        this.created = false;
+        this.lastX = -1; this.lastY = -1; this.lastW = -1; this.lastH = -1;
+        this.lastVisible = false;
+        if (this.nativeTarget != "") { this.pendingUrl = this.nativeTarget; }
+    }
+
     public void Destroy() {
-        nativeDestroyed = true;
-        BrowserNativeEntry previous = nativeEntry;
-        if (previous != null && !previous.retired) { previous.Retire(null); }
-        else { this.ReleaseNative(); }
-        nativeEntry = null;
+        this.nativeDestroyed = true;
+        this.ReleaseNative();
     }
 
     public string CurrentUrl() {
@@ -173,7 +156,7 @@ public class FirefoxBrowser : IBrowserView {
             string u = fn(this.handle);
             return u != null ? u : "";
         }
-        return this.pendingUrl != null ? this.pendingUrl : "";
+        return this.pendingUrl;
     }
 
     public string CurrentTitle() {
@@ -201,24 +184,15 @@ public class FirefoxBrowser : IBrowserView {
         return false;
     }
 
-    public void Update(App app, int x, int y, int w, int h) {
-        this.PrepareNative(app, x, y, w, h);
-        this.PollNative(app);
+    public override void OnAttach(nint parentHandle, int x, int y, int w, int h) {
+        this.EnsureCreated(parentHandle, x, y, w, h);
+        this.OnResize(x, y, w, h);
     }
 
-    public void PrepareNative(App app, int x, int y, int w, int h) {
-        if (!this.created) {
-            this.EnsureCreated(app, x, y, w, h);
-        }
-        if (this.handle == 0) return;
-
-        bool boundsChanged = (x != this.lastX || y != this.lastY || w != this.lastW || h != this.lastH);
-        if (boundsChanged || this.boundSyncFrames < 180) {
-            this.boundSyncFrames = this.boundSyncFrames + 1;
-            this.lastX = x;
-            this.lastY = y;
-            this.lastW = w;
-            this.lastH = h;
+    public override void OnResize(int x, int y, int w, int h) {
+        if (this.handle == 0) { return; }
+        if (x != this.lastX || y != this.lastY || w != this.lastW || h != this.lastH) {
+            this.lastX = x; this.lastY = y; this.lastW = w; this.lastH = h;
             if (FirefoxCore.PfnSetBounds != 0) {
                 GeckoBoundsFn bfn = (GeckoBoundsFn)FirefoxCore.PfnSetBounds;
                 bfn(this.handle, x, y, w, h);
@@ -228,76 +202,50 @@ public class FirefoxBrowser : IBrowserView {
                 this.viewId = vidFn(this.handle);
             }
         }
-
-        if (this.viewId <= 0) {
-            if (!this.lastVisible) {
-                this.lastVisible = true;
-                if (FirefoxCore.PfnSetVisible != 0) {
-                    GeckoVisibleFn vfn = (GeckoVisibleFn)FirefoxCore.PfnSetVisible;
-                    vfn(this.handle, true);
-                }
-            }
+        if (this.viewId <= 0 && !this.lastVisible) {
+            this.Show();
         }
-
     }
 
-    public void PollNative(App app) {
-        if (nativeDestroyed || handle == 0) { return; }
-        int generation = nativeRevision;
-        nint expected = handle;
+    public override void OnDetach() {
+        this.ReleaseNative();
+    }
+
+    public bool Poll() {
+        if (this.nativeDestroyed || this.handle == 0) { return false; }
+        int generation = this.nativeRevision;
+        nint expected = this.handle;
+        bool dirty = false;
         string curT = this.CurrentTitle();
         if (curT != "" && curT != this.lastTitle) {
             this.lastTitle = curT;
-            this.TitleChanged.Raise(); if (nativeRevision != generation || handle != expected || nativeDestroyed || (nativeEntry != null && !nativeEntry.IsCurrent(app))) { return; }
+            this.TitleChanged.Raise();
+            if (this.nativeRevision != generation || this.handle != expected || this.nativeDestroyed) { return true; }
+            dirty = true;
         }
-
         string curU = this.CurrentUrl();
         if (curU != "" && curU != this.lastUrl) {
             this.lastUrl = curU;
-            this.NavComplete.Raise(); if (nativeRevision != generation || handle != expected || nativeDestroyed || (nativeEntry != null && !nativeEntry.IsCurrent(app))) { return; }
+            this.NavComplete.Raise();
+            if (this.nativeRevision != generation || this.handle != expected || this.nativeDestroyed) { return true; }
+            dirty = true;
         }
-        }
-
-    public void Paint(App app, int x, int y, int w, int h) {
-        if (app != null && this.handle != 0 && this.viewId > 0 && w > 0 && h > 0) {
-            if (nativeEntry != null) { nativeEntry.RegisterLayer(app, x, y, w, h); }
-        }
+        return dirty;
     }
 
-    void EnsureCreated(App app, int x, int y, int w, int h) {
-        if (nativeDestroyed) { return; }
-        if (app == null) { app = App.FrameApp(); }
-        BrowserNativeEntry creationEntry = this.AttachNative(app, null);
-        if (creationEntry == null) { return; }
-        creationEntry.SetBounds(x, y, w, h);
-        try {
-        if (this.created) return;
+    private void EnsureCreated(nint parentHwnd, int x, int y, int w, int h) {
+        if (this.nativeDestroyed || this.created) { return; }
         this.created = true;
-
-        if (!FirefoxCore.EnsureLoaded()) return;
-
-        nint parentHwnd = 0;
-        if (app != null && app.window != null) {
-            parentHwnd = app.window.GetHandle();
-        }
-
+        if (!FirefoxCore.EnsureLoaded()) { return; }
         if (FirefoxCore.PfnInit != 0) {
             GeckoInitFn initFn = (GeckoInitFn)FirefoxCore.PfnInit;
             initFn(parentHwnd);
         }
-
-        if (this.fingerprint == null) {
-            this.fingerprint = FingerprintProfile.CleanDefault();
-        }
-        string start = (this.pendingUrl != null && this.pendingUrl != "")
-            ? BrowserUrl.Normalize(this.pendingUrl) : "";
-
+        string start = this.pendingUrl != "" ? BrowserUrl.Normalize(this.pendingUrl) : "";
         if (this.viewConfig.structSize > 0 && FirefoxCore.PfnCreateViewEx != 0) {
             GeckoCreateViewExFn cfn = (GeckoCreateViewExFn)FirefoxCore.PfnCreateViewEx;
             string profileDir = "profiles/store_" + this.contextId.ToString();
-            this.handle = cfn(
-                parentHwnd, x, y, w, h, profileDir, ref this.viewConfig
-            );
+            this.handle = cfn(parentHwnd, x, y, w, h, profileDir, ref this.viewConfig);
             if (this.handle != 0 && start != "") {
                 this.Navigate(start);
             }
@@ -308,21 +256,16 @@ public class FirefoxBrowser : IBrowserView {
             string renderer = this.fingerprint.webglRenderer != null ? this.fingerprint.webglRenderer : "";
             string tz = this.fingerprint.timezone != null ? this.fingerprint.timezone : "";
             string ua = this.fingerprint.userAgent != null ? this.fingerprint.userAgent : "";
-            this.handle = cfn(
-                parentHwnd, x, y, w, h, start, this.contextId,
-                vendor, renderer, tz, ua
-            );
-
+            this.handle = cfn(parentHwnd, x, y, w, h, start, this.contextId, vendor, renderer, tz, ua);
             if (this.handle != 0 && FirefoxCore.PfnSetFingerprint != 0) {
                 GeckoSetFingerprintFn fpFn = (GeckoSetFingerprintFn)FirefoxCore.PfnSetFingerprint;
                 fpFn(this.handle, this.fingerprint.ToJson());
             }
-
             if (this.handle != 0 && FirefoxCore.PfnGetViewId != 0) {
                 GeckoGetIntFn vidFn = (GeckoGetIntFn)FirefoxCore.PfnGetViewId;
                 this.viewId = vidFn(this.handle);
             }
         }
-            } finally { creationEntry.CaptureHandle(); }
+        this.Handle = this.handle;
     }
 }
