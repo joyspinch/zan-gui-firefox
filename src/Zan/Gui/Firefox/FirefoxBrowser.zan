@@ -5,7 +5,7 @@ using Zan.Gui.Browser;
 namespace Zan.Gui.Firefox;
 
 /// <summary>
-/// 火狐 Gecko 进程内嵌入式浏览器对象（Zan.Gui v2 NativeEmbed + IBrowserView 实现）
+/// 火狐 Gecko 进程内嵌入式浏览器对象（Zan.Gui NativeEmbed + IBrowserView 实现）
 /// 承载 C-ABI 视口句柄、生命周期、指纹配置与智能体代理
 /// </summary>
 public class FirefoxBrowser : NativeEmbed, IBrowserView {
