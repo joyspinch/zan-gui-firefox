@@ -19,12 +19,12 @@ public struct GeckoViewConfig {
     public int processCount;
     public bool disableBatteryApi;
     public bool disableFontsEnumeration;
-    public string proxyServer;
-    public string proxyType;
-    public string proxyUsername;
-    public string proxyPassword;
-    public string customUserPrefs;
-    public string customCliArgs;
+    public string proxyServer = "";
+    public string proxyType = "";
+    public string proxyUsername = "";
+    public string proxyPassword = "";
+    public string customUserPrefs = "";
+    public string customCliArgs = "";
     public nint fpConfig;
 
     /// <summary>

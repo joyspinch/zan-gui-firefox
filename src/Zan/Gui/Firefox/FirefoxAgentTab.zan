@@ -173,7 +173,7 @@ public class FirefoxAgentTab {
     // 校验并规范化 ReadRowsAsync 的字段映射 JSON（必须是 JSON 对象，防止任意 JS 注入）。
     public static string SanitizeFieldMapJson(string fieldMapJson) {
         if (fieldMapJson == null || fieldMapJson == "") { return "{}"; }
-        JsonValue parsed = null;
+        JsonValue? parsed = null;
         try {
             parsed = JsonValue.Parse(fieldMapJson);
         } catch {
