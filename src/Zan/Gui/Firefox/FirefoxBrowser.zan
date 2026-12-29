@@ -122,6 +122,19 @@ public class FirefoxBrowser : NativeEmbed, IBrowserView {
         }
     }
 
+    public override void OnVisibilityChanged(bool visible) {
+        if (this.handle != 0 && this.lastVisible != visible) {
+            this.lastVisible = visible;
+            if (!visible && this.viewId > 0) {
+                FirefoxCore.ApplyClip(this.viewId, "");
+            }
+            if (FirefoxCore.PfnSetVisible != 0) {
+                GeckoVisibleFn fn = (GeckoVisibleFn)FirefoxCore.PfnSetVisible;
+                fn(this.handle, visible);
+            }
+        }
+    }
+
     public void ReleaseNative() {
         this.nativeRevision = this.nativeRevision + 1;
         FirefoxAgentTab? ag = this.agent;
