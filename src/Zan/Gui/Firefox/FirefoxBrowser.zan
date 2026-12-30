@@ -160,6 +160,7 @@ public class FirefoxBrowser : NativeEmbed, IBrowserView {
 
     public void Destroy() {
         this.nativeDestroyed = true;
+        this.Disposed = true;
         this.ReleaseNative();
     }
 
